@@ -10,10 +10,12 @@ test.beforeEach('Login Client Dashboard', async({page})=>
     await expect(page).toHaveURL(/dashboard/)
 })
 
-test('Add to cart (w/ looping practices)', async({page})=>
+test('Add to cart to checkout (w/ looping practices)', async({page})=>
 {
+    test.setTimeout(60000); //this whole flow is long
+
     const product = page.locator('.card-body');
-    await expect(product.first()).toBeVisible();
+    await expect(product.first()).toBeVisible(); //assertion for products are loaded
     const productName = 'ZARA COAT 3';
     const titles = await page.locator('.card-body b').allTextContents();
     console.log(titles);
@@ -33,9 +35,36 @@ test('Add to cart (w/ looping practices)', async({page})=>
     await page.getByRole('button',{name: 'Cart 1'}).click();
     await expect(page).toHaveURL(/cart/);
     await expect(page.locator('.cartSection h3')).toHaveText(productName);
+
+    //checkout
+    await page.getByRole('button',{name: 'Checkout'}).click();
+    await expect(page.locator('.item__title')).toContainText(productName);
+    await expect(page).toHaveURL(/order\?prop/);
+    await page.getByRole('combobox').first().selectOption('02');
+    await page.getByRole('combobox').last().selectOption('28');
+    await page.locator('input.input.txt').nth(1).pressSequentially('123');
+    await page.locator('input.input.txt').nth(2).pressSequentially('Rag Ja');
+    await page.locator('input.input.txt').nth(3).pressSequentially('rahulshettyacademy');
+    await page.getByRole('button',{name:'Apply Coupon'}).click();
+    await expect(page.getByText('Coupon Applied')).toBeVisible();// wait for Coupon Applied to appear
+    const suggTextbox = page.getByPlaceholder('Select Country')
+    const suggValue = page.locator('span.ng-star-inserted').getByText('Philippines', {exact: true});
+    await suggTextbox.pressSequentially('Phil');
+    await expect(suggValue).toBeVisible();
+    await suggValue.click();
+    await expect(suggTextbox).toHaveValue('Philippines');
+    await expect(page).toHaveURL(/order\?prop/);
+    await page.getByText('Place Order').click(); //Place Order is an <a> element not a button
+    await expect(page).toHaveURL(/thanks\?prop/);
+    await expect(page.locator(".box.box-ext.order-summary-box")).toContainText(productName);
+    await page.getByRole('button',{name:'HOME'}).click();
+    await expect(page).toHaveURL(/dashboard/);
+    await page.getByRole('button',{name:' ORDERS'}).click();
+    await expect(page).toHaveURL(/myorders/);
+    await expect(page.getByRole('table')).toContainText(productName);
 })
 
-test('2 Products in Cart (w/ looping practices and assertion', async({page})=>
+test('2 Products in Cart to checkout (w/ looping practices and assertion)', async({page})=>
 {
     //product1
     const product = page.locator('.card-body');
