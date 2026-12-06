@@ -56,12 +56,19 @@ test('Add to cart to checkout (w/ looping practices)', async({page})=>
     await expect(page).toHaveURL(/order\?prop/);
     await page.getByText('Place Order').click(); //Place Order is an <a> element not a button
     await expect(page).toHaveURL(/thanks\?prop/);
+    //grab the text of the order id element on the thank-you page and remove every space and "|" so only the id remains
+    const orderId = (await page.locator('.em-spacer-1 .ng-star-inserted').textContent()).replace(/[\s|]/g, '');
+    console.log("Your Order's ID:", orderId);
     await expect(page.locator(".box.box-ext.order-summary-box")).toContainText(productName);
     await page.getByRole('button',{name:'HOME'}).click();
     await expect(page).toHaveURL(/dashboard/);
     await page.getByRole('button',{name:' ORDERS'}).click();
     await expect(page).toHaveURL(/myorders/);
-    await expect(page.getByRole('table')).toContainText(productName);
+    const table1 = page.getByRole('table');
+    await expect(table1).toContainText(productName);
+    await expect(table1).toContainText(orderId);
+    // find the row that contains this order id, then print its text
+    console.log(await page.locator('tbody tr').filter({ hasText: orderId }).innerText());
 })
 
 test('2 Products in Cart to checkout (w/ looping practices and assertion)', async({page})=>
@@ -138,6 +145,11 @@ test('2 Products in Cart to checkout (w/ looping practices and assertion)', asyn
     await expect(page).toHaveURL(/order\?prop/);
     await page.getByText('Place Order').click(); //Place Order is an <a> element not a button
     await expect(page).toHaveURL(/thanks\?prop/);
+     // read every order id on the thank-you page (one per product)
+    const rawOrderIds = await page.locator('.em-spacer-1 .ng-star-inserted').allTextContents();
+    // clean each id so only the id is left
+    const orderIds = rawOrderIds.map(id => id.replace(/[\s|]/g, ''));
+    console.log("Your Order's ID:", orderIds);
     await expect(page.locator(".box.box-ext.order-summary-box")).toContainText(productName);
     await expect(page.locator(".box.box-ext.order-summary-box")).toContainText(productName2);
     await page.getByRole('button',{name:'HOME'}).click();
@@ -147,6 +159,14 @@ test('2 Products in Cart to checkout (w/ looping practices and assertion)', asyn
     const table1 = page.getByRole('table');
     await expect(table1).toContainText(productName);
     await expect(table1).toContainText(productName2);
-    console.log(await table1.innerText());
+    // go through each order id captured from the thank-you page (one per product)
+    for (const orderId of orderIds)
+        {
+        // confirm this id appears somewhere in the Orders table
+        await expect(page.getByRole('table')).toContainText(orderId);
+        // print only the row for this order id
+         console.log(await page.locator('tbody tr').filter({ hasText: orderId }).innerText());
+        }
+    
 
 })
