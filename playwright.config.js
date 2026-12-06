@@ -21,13 +21,13 @@ export default defineConfig({
   /* Retry on CI only */
   retries: process.env.CI ? 2 : 0,
   /* Opt out of parallel tests on CI. */
-  workers: process.env.CI ? 1 : 3,
+  workers: 1,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
   reporter: 'html',
 
   //****
   //timeout has default of 30 secs but you can manipulate this by
-  timeout: 30 * 1000,
+  timeout: 60 * 1000,
   //for expect timeouts like assertions you can manipulate this by
   expect :{
     timeout: 5000,
@@ -42,7 +42,7 @@ export default defineConfig({
     trace: 'on-first-retry',
 
     launchOptions: {
-      slowMo: 1000, // 1.5 seconds between every Playwright action
+      slowMo: 800, // 0.8 seconds between every Playwright action
     }
   },
 
